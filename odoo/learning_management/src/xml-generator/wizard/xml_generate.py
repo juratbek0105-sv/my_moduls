@@ -27,46 +27,46 @@ class XMLGenerate(models.TransientModel):
             if not required_fields:
                 continue
 
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.write('<?xml version="1.0" encoding="utf-8"?>\n')
-                f.write("<odoo>\n")
-                f.write("    <data>\n\n")
+            with open(file_path, "w", encoding="utf-8") as x:
+                x.write('<?xml version="1.0" encoding="utf-8"?>\n')
+                x.write("<odoo>\n")
+                x.write("    <data>\n\n")
 
-                f.write(f'        <record id="{model_file_safe}_list" model="ir.ui.view">\n')
-                f.write(f'            <field name="name">{model_name}.list</field>\n')
-                f.write(f'            <field name="model">{model_name}</field>\n')
-                f.write('            <field name="arch" type="xml">\n')
-                f.write('                <list string="List">\n')
+                x.write(f'        <record id="{model_file_safe}_list" model="ir.ui.view">\n')
+                x.write(f'            <field name="name">{model_name}.list</field>\n')
+                x.write(f'            <field name="model">{model_name}</field>\n')
+                x.write('            <field name="arch" type="xml">\n')
+                x.write('                <list string="List">\n')
                 for field in required_fields:
-                    f.write(f'                    <field name="{field.name}"/>\n')
-                f.write("                </list>\n")
-                f.write("            </field>\n")
-                f.write("        </record>\n\n")
+                    x.write(f'                    <field name="{field.name}"/>\n')
+                x.write("                </list>\n")
+                x.write("            </field>\n")
+                x.write("        </record>\n\n")
 
-                f.write(f'        <record id="{model_file_safe}_form" model="ir.ui.view">\n')
-                f.write(f'            <field name="name">{model_name}.form</field>\n')
-                f.write(f'            <field name="model">{model_name}</field>\n')
-                f.write('            <field name="arch" type="xml">\n')
-                f.write('                <form string="Form">\n')
-                f.write('                    <sheet>\n')
+                x.write(f'        <record id="{model_file_safe}_form" model="ir.ui.view">\n')
+                x.write(f'            <field name="name">{model_name}.form</field>\n')
+                x.write(f'            <field name="model">{model_name}</field>\n')
+                x.write('            <field name="arch" type="xml">\n')
+                x.write('                <form string="Form">\n')
+                x.write('                    <sheet>\n')
                 for field in required_fields:
-                    f.write(f'                        <field name="{field.name}"/>\n')
-                f.write("                    </sheet>\n")
-                f.write("                </form>\n")
-                f.write("            </field>\n")
-                f.write("        </record>\n\n")
+                    x.write(f'                        <field name="{field.name}"/>\n')
+                x.write("                    </sheet>\n")
+                x.write("                </form>\n")
+                x.write("            </field>\n")
+                x.write("        </record>\n\n")
 
-                f.write(f'        <record id="action_{model_file_safe}" model="ir.actions.act_window">\n')
-                f.write(f'            <field name="name">{model_name.replace(".", " ").title()}</field>\n')
-                f.write(f'            <field name="res_model">{model_name}</field>\n')
-                f.write('            <field name="view_mode">tree,form</field>\n')
-                f.write("        </record>\n\n")
+                x.write(f'        <record id="action_{model_file_safe}" model="ir.actions.act_window">\n')
+                x.write(f'            <field name="name">{model_name.replace(".", " ").title()}</field>\n')
+                x.write(f'            <field name="res_model">{model_name}</field>\n')
+                x.write('            <field name="view_mode">tree,form</field>\n')
+                x.write("        </record>\n\n")
 
-                f.write(
+                x.write(
                     f'        <menuitem id="menu_{model_file_safe}" name="{model_file_safe.replace("_", " ").title()}" action="action_{model_file_safe}"/>\n')
 
-                f.write("    </data>\n")
-                f.write("</odoo>\n")
+                x.write("    </data>\n")
+                x.write("</odoo>\n")
 
 
 
