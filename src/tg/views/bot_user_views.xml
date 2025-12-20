@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="view_telegram_bot_user_tree" model="ir.ui.view">
+        <field name="name">telegram.bot.user.tree</field>
+        <field name="model">telegram.bot.user</field>
+        <field name="arch" type="xml">
+            <list string="Telegram Bot Users" decoration-success="is_active==True" decoration-muted="is_active==False">
+                <field name="name"/>
+                <field name="username"/>
+                <field name="chat_id"/>
+                <field name="is_active" widget="boolean_toggle"/>
+                <field name="last_activity"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_telegram_bot_user_form" model="ir.ui.view">
+        <field name="name">telegram.bot.user.form</field>
+        <field name="model">telegram.bot.user</field>
+        <field name="arch" type="xml">
+            <form string="Telegram Bot User">
+                <header>
+                    <button name="toggle_active" string="Activate" type="object" class="oe_highlight" invisible="is_active"/>
+                    <button name="toggle_active" string="Deactivate" type="object" class="oe_highlight" invisible="not is_active"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="toggle_active" type="object" class="oe_stat_button" icon="fa-check-circle">
+                            <field name="is_active" widget="boolean"/>
+                            <span invisible="is_active">Inactive</span>
+                            <span invisible="not is_active">Active</span>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="username"/>
+                            <field name="chat_id" readonly="1"/>
+                            <field name="telegram_user_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="odoo_user_id"/>
+                            <field name="is_authorized" readonly="1"/>
+                            <field name="last_activity" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_telegram_bot_user_search" model="ir.ui.view">
+        <field name="name">telegram.bot.user.search</field>
+        <field name="model">telegram.bot.user</field>
+        <field name="arch" type="xml">
+            <search string="Telegram Bot Users">
+                <field name="name"/>
+                <field name="username"/>
+                <field name="chat_id"/>
+                <filter string="Active" name="active" domain="[('is_active', '=', True)]"/>
+                <filter string="Inactive" name="inactive" domain="[('is_active', '=', False)]"/>
+                <filter string="Pending Authorization" name="pending" domain="[('is_active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_by_status" context="{'group_by': 'is_active'}"/>
+                    <filter string="Odoo User" name="group_by_user" context="{'group_by': 'odoo_user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_telegram_bot_user" model="ir.actions.act_window">
+        <field name="name">Telegram Bot Users</field>
+        <field name="res_model">telegram.bot.user</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No Telegram bot users yet
+            </p>
+            <p>
+                Users will appear here when they start the bot with /start command.
+                Activate users to grant them access to bot data.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_telegram_bot_root"
+              name="Telegram Bot"
+              sequence="100"/>
+    
+    <menuitem id="menu_telegram_bot_users"
+              name="Bot Users"
+              parent="menu_telegram_bot_root"
+              action="action_telegram_bot_user"
+              sequence="10"/>
+</odoo>
