@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Wizard Form View -->
+    <record id="view_product_import_wizard_form" model="ir.ui.view">
+        <field name="name">product.import.wizard.form</field>
+        <field name="model">product.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Products">
+                <group>
+                    <field name="file" filename="filename" widget="binary"
+                           class="oe_inline"/>
+                    <field name="filename" invisible="1"/>
+                    <button name="action_download_template" string="Download Template" 
+                            type="object" icon="fa-download" class="btn-link"/>
+                </group>
+                <group string="Options">
+                    <field name="update_existing"/>
+                    <field name="update_stock"/>
+                </group>
+                <footer>
+                    <button string="Import" name="action_import" type="object"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"
+                            data-hotkey="z"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action to open wizard -->
+    <record id="action_product_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Products</field>
+        <field name="res_model">product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list</field>
+    </record>
+
+</odoo>
