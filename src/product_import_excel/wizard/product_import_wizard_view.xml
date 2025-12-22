@@ -15,7 +15,6 @@
                 </group>
                 <group string="Options">
                     <field name="update_existing"/>
-                    <field name="update_stock"/>
                 </group>
                 <footer>
                     <button string="Import" name="action_import" type="object"

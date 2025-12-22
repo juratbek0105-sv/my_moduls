@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import base64, io, logging
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
@@ -20,7 +19,6 @@ class ProductImportWizard(models.TransientModel):
     file = fields.Binary('Excel File', attachment=False)
     filename = fields.Char('Filename')
     update_existing = fields.Boolean('Update Existing Products', default=True)
-    update_stock = fields.Boolean('Update Stock Quantities', default=True)
 
     def action_download_template(self):
         if not openpyxl:
@@ -31,7 +29,7 @@ class ProductImportWizard(models.TransientModel):
         ws.title = "Products"
 
         # Define headers
-        headers = ['Name', 'Internal Reference', 'Category', 'Sales Price', 'Cost', 'Quantity', 'Attributes']
+        headers = ['Name', 'Category', 'Cost', 'Attributes']
         
         # Add headers with bold font
         ws.append(headers)
@@ -39,7 +37,7 @@ class ProductImportWizard(models.TransientModel):
             cell.font = openpyxl.styles.Font(bold=True)
 
         # Add sample data
-        sample_data = ['Sample Product', 'REF001', 'All', 100.0, 50.0, 10, 'Color: Red; Size: L']
+        sample_data = ['Sample Product', 'All', 50.0, 'Color: Red; Size: L']
         ws.append(sample_data)
 
         # Adjust column widths
@@ -95,11 +93,10 @@ class ProductImportWizard(models.TransientModel):
             raise UserError(_("Missing required column: 'Name'"))
 
         stats = {'created': 0, 'updated': 0, 'skipped': 0, 'errors': []}
-        loc = self._get_location()
 
         for idx, row in enumerate(rows[1:], 2):
             try:
-                result = self._process_row(row, hmap, loc)
+                result = self._process_row(row, hmap)
                 stats[result] += 1
             except Exception as e:
                 error_msg = f"Row {idx}: {str(e)}"
@@ -108,7 +105,7 @@ class ProductImportWizard(models.TransientModel):
 
         return self._show_summary(stats)
 
-    def _process_row(self, row, hmap, loc):
+    def _process_row(self, row, hmap):
         def get(cols, d=False):
             cols = [cols] if isinstance(cols, str) else cols
             for c in cols:
@@ -122,18 +119,16 @@ class ProductImportWizard(models.TransientModel):
         if not name:
             return 'skipped'
 
-        # For Odoo 18: Use 'consu' type with is_storable=True to enable inventory tracking
+        # For Odoo 18: Use 'consu' type with is_storable=False to disable inventory tracking
         vals = {
             'name': str(name).strip(),
             'sale_ok': True,
             'purchase_ok': True,
-            'type': 'consu',  # Goods type
-            'is_storable': True,  # Enable Track Inventory checkbox
+            'type': 'consu',
+            'is_storable': False,
         }
 
-        ref = get(['internal reference', 'default_code', 'sku', 'reference'])
-        if ref:
-            vals['default_code'] = str(ref).strip()
+
 
         cost = get(['cost', 'standard_price', 'purchase price'])
         if cost:
@@ -142,12 +137,7 @@ class ProductImportWizard(models.TransientModel):
             except:
                 pass
 
-        price = get(['sales price', 'sale price', 'price', 'list_price'])
-        if price:
-            try:
-                vals['list_price'] = float(price)
-            except:
-                pass
+
 
         cat = get(['category', 'categ', 'product category'])
         if cat:
@@ -160,8 +150,27 @@ class ProductImportWizard(models.TransientModel):
                 })
             vals['categ_id'] = category.id
 
+        # Parse attributes
+        attr_dict = {}
+        attrs = get(['attributes', 'attrs', 'variants'])
+        if attrs:
+            for item in str(attrs).split(';'):
+                if ':' in item:
+                    k, v = item.split(':', 1)
+                    attr_dict[k.strip()] = v.strip()
+
+        # Search or create product
         P = self.env['product.template']
-        # ... (lines omitted) ...
+        product_tmpl = P.search([('name', '=', vals['name'])], limit=1)
+        if product_tmpl:
+            result = 'updated'
+            if self.update_existing:
+                product_tmpl.write(vals)
+        else:
+            result = 'created'
+            product_tmpl = P.create(vals)
+
+        variant_value_ids = []
 
         for attr_name, attr_val_name in attr_dict.items():
             # Get or create attribute
@@ -206,8 +215,7 @@ class ProductImportWizard(models.TransientModel):
                     'value_ids': [(6, 0, [attr_value.id])]
                 })
 
-        # Find the matching variant
-        return self._find_variant(product_tmpl, variant_value_ids)
+        return result
 
     def _find_variant(self, product_tmpl, value_ids):
         """Find product variant matching the attribute values"""
@@ -228,48 +236,7 @@ class ProductImportWizard(models.TransientModel):
         return product_tmpl.product_variant_ids[
             0] if product_tmpl.product_variant_ids else product_tmpl.product_variant_id
 
-    def _get_location(self):
-        wh = self.env['stock.warehouse'].search([
-            ('company_id', '=', self.env.company.id)
-        ], limit=1)
 
-        if wh:
-            return wh.lot_stock_id
-
-        loc = self.env['stock.location'].search([
-            ('usage', '=', 'internal'),
-            ('company_id', '=', self.env.company.id)
-        ], limit=1)
-
-        if not loc:
-            raise UserError(_("No internal stock location found"))
-
-        return loc
-
-    def _update_stock(self, product, qty, location):
-        """Update stock using inventory adjustment"""
-        if not location or not product:
-            return
-
-        Q = self.env['stock.quant']
-
-        # Search for existing quant
-        quant = Q.search([
-            ('product_id', '=', product.id),
-            ('location_id', '=', location.id)
-        ], limit=1)
-
-        if quant:
-            # Update existing quant
-            quant.inventory_quantity = qty
-            quant.action_apply_inventory()
-        else:
-            # Create new quant with inventory mode
-            Q.with_context(inventory_mode=True).create({
-                'product_id': product.id,
-                'location_id': location.id,
-                'inventory_quantity': qty,
-            }).action_apply_inventory()
 
     def _show_summary(self, stats):
         # Build message with proper line breaks
@@ -300,5 +267,6 @@ class ProductImportWizard(models.TransientModel):
                 'message': message,
                 'type': 'success' if not stats['errors'] else 'warning',
                 'sticky': True,
+                'next': {'type': 'ir.actions.act_window_close'},
             }
         }

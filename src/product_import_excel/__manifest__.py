@@ -13,7 +13,7 @@
         - Auto-capitalization of new Categories/Attributes
         - UI integration with Product List and Kanban views
     """,
-    'depends': ['sale', 'stock', 'product'],
+    'depends': ['sale', 'product'],
     'data': [
         'security/ir.model.access.csv',
         'wizard/product_import_wizard_view.xml',
